@@ -37,3 +37,46 @@ find_program(PICOTOOL picotool)
 
 add_custom_target(flash_sleep_demo ${PICOTOOL} load -f $<TARGET_FILE:sleep_demo> DEPENDS sleep_demo)
 add_custom_target(openocd_flash_sleep_demo ${OPENOCD} -s ${OPENOCD_PATH} -f interface/cmsis-dap.cfg -f target/rp2040.cfg -c 'adapter speed 5000' -c program "$<TARGET_FILE:sleep_demo>" verify reset exit' DEPENDS sleep_demo)
+
+
+
+
+# This is the main binary. List your C files here.
+add_executable(dormant_demo
+    dormant_demo.c
+)
+
+pico_set_program_name(dormant_demo "test")
+pico_set_program_version(dormant_demo "0.1")
+
+# Modify the below lines to enable/disable output over UART/USB.
+# These are mutually exclusive, only set one.
+pico_enable_stdio_uart(dormant_demo 1)
+pico_enable_stdio_usb(dormant_demo 0)
+
+# Add the libraries to the build
+target_link_libraries(dormant_demo PRIVATE
+  pico_stdlib
+  pico_multicore
+  pico_async_context_freertos
+  FreeRTOS-Kernel-Heap4
+  hardware_sleep
+)
+
+# The CYW43 is the Wifi/Bluetooth module. If the board is set to pico_w, this
+# variable will be set and the wireless libraries added.
+if(PICO_CYW43_SUPPORTED)
+    # For led support on pico_w
+    target_link_libraries(dormant_demo PRIVATE
+        pico_cyw43_arch_none
+    )
+endif()
+
+# Another pico macro which generates the uf2 file in addition to the elf
+pico_add_extra_outputs(dormant_demo)
+
+find_program(OPENOCD openocd)
+find_program(PICOTOOL picotool)
+
+add_custom_target(flash_dormant_demo ${PICOTOOL} load -f $<TARGET_FILE:dormant_demo> DEPENDS dormant_demo)
+add_custom_target(openocd_flash_dormant_demo ${OPENOCD} -s ${OPENOCD_PATH} -f interface/cmsis-dap.cfg -f target/rp2040.cfg -c 'adapter speed 5000' -c program "$<TARGET_FILE:dormant_demo>" verify reset exit' DEPENDS dormant_demo)
