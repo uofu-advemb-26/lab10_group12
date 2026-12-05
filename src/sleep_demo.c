@@ -7,8 +7,11 @@
 #include <stdio.h>
 #include "pico/stdlib.h"
 #include "pico/sleep.h"
+#include "pico/multicore.h"
+#include "hardware/structs/scb.h"
+#include "hardware/sync.h"
 
-static bool awake;
+static volatile bool awake;
 
 static void alarm_sleep_callback(uint alarm_id) {
     printf("alarm woke us up\n");
@@ -18,9 +21,21 @@ static void alarm_sleep_callback(uint alarm_id) {
     hardware_alarm_unclaim(alarm_id);
 }
 
+static void core1_deepsleep(void)
+{
+    save_and_disable_interrupts();
+    scb_hw->scr |= ARM_CPU_PREFIXED(SCR_SLEEPDEEP_BITS);
+
+    while (true)
+    {
+        __wfi();
+    }
+}
+
 int main() {
 
     stdio_init_all();
+    multicore_launch_core1(core1_deepsleep);
     printf("Hello Alarm Sleep!\n");
 
     do {
